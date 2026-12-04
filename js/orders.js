@@ -5,9 +5,15 @@ var usuarioPedidos = exigirRol(['Customer']);
 
 async function cargarMisPedidos() {
     var contenedor = document.getElementById('content');
-    var r = await llamarApi('/api/orders/mine');
-    if (!r.ok) { mostrarMensaje(r.message, 'error'); return; }
 
+    // Spinner mientras espera la API
+    mostrarCargando(contenedor, 'Cargando tus pedidos...');
+    var r = await llamarApi('/api/orders/mine');
+
+    // Quitar spinner si falla y avisar
+    if (!r.ok) { contenedor.replaceChildren(); mostrarMensaje(r.message, 'error'); return; }
+
+    // Sin pedidos
     if (r.data.length === 0) {
         var vacio = crearElemento('section', 'tarjeta centro');
         vacio.appendChild(crearElemento('h2', '', 'Aún no tienes pedidos'));
@@ -15,6 +21,8 @@ async function cargarMisPedidos() {
         contenedor.replaceChildren(vacio);
         return;
     }
+
+    // Tabla de pedidos
     var t = crearTabla(['#', 'Fecha', 'Estado', 'Productos', 'Total']);
     r.data.forEach(function (o) {
         var fila = document.createElement('tr');

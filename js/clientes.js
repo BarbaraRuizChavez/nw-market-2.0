@@ -30,13 +30,18 @@ function crearBotonCliente(c) {
 
 async function cargarClientes() {
     var incluirInactivos = esAdmin && casillaInactivos.checked;
+
+    mostrarCargando(listaClientes, 'Cargando clientes...');
     var r = await llamarApi('/api/customers?page=' + paginaClientes + '&pageSize=' + TAMANO_CLIENTES + '&includeInactive=' + incluirInactivos);
-    if (!r.ok) { mostrarMensaje(r.message, 'error'); return; }
+
+    if (!r.ok) { listaClientes.replaceChildren(); mostrarMensaje(r.message, 'error'); return; }
+
     if (r.data.length === 0) {
         listaClientes.replaceChildren(crearElemento('p', 'vacio', 'No hay clientes para mostrar.'));
         paginadorClientes.replaceChildren();
         return;
     }
+
     var t = crearTabla(['Id', 'Cliente', 'Contacto', 'Ciudad', 'País', 'Estado', '']);
     r.data.forEach(function (c) {
         var fila = document.createElement('tr');

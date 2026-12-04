@@ -177,3 +177,7 @@ function dibujarMenu() {
     barra.replaceChildren(crearEnlace('index.html', 'Northwind', 'marca'), menu, zonaUsuario);
     mostrarMensajeGuardado();
 }
+//Spinner de carga
+function mostrarCargando(contenedor, texto) {
+    contenedor.replaceChildren(crearElemento('p', 'cargando', texto || 'Cargando...'));
+}

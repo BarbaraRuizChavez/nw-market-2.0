@@ -14,12 +14,12 @@ function agregarAlCarrito(producto, cantidad) {
         mostrarMensaje('La cantidad debe estar entre 1 y 100.', 'error');
         return;
     }
-    var existencias = producto.unitsInStock;   // 👈 ajusta el nombre si tu API lo llama distinto
+    var existencias = producto.unitsInStock;
     var carrito = leerCarrito();
     var linea = carrito.find(function (i) { return i.productId === producto.id; });
     var enCarrito = linea ? linea.quantity : 0;
 
-    // 👇 nuevo: si se pasa del stock, mensaje y no se agrega
+    // Si se pasa del stock: mensaje y no se agrega
     if (typeof existencias === 'number' && enCarrito + cantidad > existencias) {
         var disponibles = Math.max(0, existencias - enCarrito);
         mostrarMensaje("No hay esa cantidad de '" + producto.name + "'. Solo quedan " + disponibles + " disponible(s).", 'error');
@@ -57,9 +57,15 @@ async function cargarProductos() {
     var ruta = textoBusqueda
         ? '/api/products/filtrar?q=' + encodeURIComponent(textoBusqueda) + '&p=' + paginaActual
         : '/api/products?page=' + paginaActual + '&pageSize=' + TAMANO_PAGINA;
-    var r = await llamarApi(ruta);
-    if (!r.ok) { mostrarMensaje(r.message, 'error'); return; }
 
+    // Spinner espera la API
+    mostrarCargando(cuadricula, 'Cargando productos...');
+    var r = await llamarApi(ruta);
+
+    // Si falla quitar spinner y avisar
+    if (!r.ok) { cuadricula.replaceChildren(); mostrarMensaje(r.message, 'error'); return; }
+
+    // Dibujar productos
     var productos = Array.isArray(r.data) ? r.data : ((r.data && (r.data.items || r.data.data)) || []);
     // /filtrar devuelve ProductFilterDto (productId/productName/unitPrice)
     productos = productos.map(function (p) {

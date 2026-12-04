@@ -7,8 +7,11 @@ var listaPedidos = document.getElementById('list');
 var paginadorPedidos = document.getElementById('pager');
 
 async function cargarPedidos() {
+    mostrarCargando(listaPedidos, 'Cargando pedidos...');
     var r = await llamarApi('/api/orders?page=' + paginaPedidos + '&pageSize=' + TAMANO_PEDIDOS);
-    if (!r.ok) { mostrarMensaje(r.message, 'error'); return; }
+
+    if (!r.ok) { listaPedidos.replaceChildren(); mostrarMensaje(r.message, 'error'); return; }
+
     if (r.data.length === 0) {
         listaPedidos.replaceChildren(crearElemento('p', 'vacio', 'No hay pedidos para mostrar.'));
         paginadorPedidos.replaceChildren();
