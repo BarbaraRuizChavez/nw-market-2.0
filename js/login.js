@@ -47,12 +47,6 @@ formLogin.addEventListener('submit', async function (e) {
     e.preventDefault();
     if (!tokenCaptcha) { mostrarMensaje('Completa la verificación CAPTCHA para continuar.', 'error'); return; }
 
-    // 3 intentos fallidos = 1 minuto de espera
-    var bloqueoHasta = parseInt(sessionStorage.getItem('nw_lock') || '0', 10);
-    if (Date.now() < bloqueoHasta) {
-        mostrarMensaje('Demasiados intentos. Espera ' + Math.ceil((bloqueoHasta - Date.now()) / 1000) + ' s.', 'error');
-        return;
-    }
 
     botonLogin.disabled = true;
     var token = tokenCaptcha;
@@ -66,15 +60,9 @@ formLogin.addEventListener('submit', async function (e) {
         if (idWidget !== null && window.turnstile) window.turnstile.reset(idWidget);
 
         if (!r.ok) {
-            var fallos = parseInt(sessionStorage.getItem('nw_fails') || '0', 10) + 1;
-            if (r.status === 400 || r.status === 401 || r.status === 429) {
-                if (fallos >= 3) { sessionStorage.setItem('nw_lock', String(Date.now() + 60000)); fallos = 0; }
-                sessionStorage.setItem('nw_fails', String(fallos));
-            }
             mostrarMensaje(r.message || 'Correo o contraseña incorrectos.', 'error');
             return;
         }
-        sessionStorage.removeItem('nw_fails'); sessionStorage.removeItem('nw_lock');
         guardarToken(r.data.token);
         var siguiente = new URLSearchParams(location.search).get('next');
         location.href = /^[a-z-]+\.html$/.test(siguiente || '') ? siguiente : (r.data.role === 'Customer' ? 'index.html' : 'admin.html');
