@@ -44,6 +44,29 @@ function quitarDelCarrito(idProducto) {
     dibujarCarrito();
 }
 
+// refresca stock y precio desde la API, Devuelve avisos para el usuario
+async function refrescarStockCarrito() {
+    var carrito = leerCarrito(), avisos = [];
+    for (var k = 0; k < carrito.length; k++) {
+        var item = carrito[k];
+        var r = await llamarApi('/api/products/' + item.productId);
+        if (!r.ok || !r.data) {
+            avisos.push("El producto '" + item.name + "' ya no está disponible y se quitó del carrito.");
+            carrito.splice(k, 1); k--;
+            continue;
+        }
+        var p = r.data;
+        item.price = p.price;
+        item.stock = typeof p.unitsInStock === 'number' ? p.unitsInStock : null;
+        if (typeof item.stock === 'number' && item.quantity > item.stock) {
+            avisos.push("'" + item.name + "' solo tiene " + item.stock + " disponible(s); la cantidad se ajustó a " + item.stock + ".");
+            item.quantity = item.stock;
+        }
+    }
+    guardarCarrito(carrito);
+    return avisos;
+}
+
 async function dibujarCarrito() {
     var carrito = leerCarrito();
     if (carrito.length === 0) { dibujarCarritoVacio(); return; }
@@ -100,6 +123,9 @@ async function dibujarCarrito() {
 
     form.addEventListener('submit', async function (e) {
         e.preventDefault();
+        var avisos = await refrescarStockCarrito();
+        if (avisos.length) { dibujarCarrito(); avisos.forEach(function (a) { mostrarMensaje(a, 'error'); }); }
+        if (leerCarrito().length === 0) return;
         // Solo viajan ids y cantidades. NUNCA precios: la API los toma de la base de datos.
         var r = await llamarApi('/api/orders', {
             method: 'POST',
@@ -111,7 +137,13 @@ async function dibujarCarrito() {
                 items: leerCarrito().map(function (i) { return { productId: i.productId, quantity: i.quantity }; })
             }
         });
-        if (!r.ok) { mostrarMensaje(r.message, 'error'); return; }
+        if (!r.ok) {
+            // 409 (stock insuficiente, producto descontinuado, duplicados)
+            mostrarMensaje(r.message, 'error');
+            dibujarCarrito();
+            return;
+        }
+        if (r.status !== 201) { mostrarMensaje(r.message, 'error'); return; }
         vaciarCarrito();
         guardarMensajeSiguientePagina('Compra registrada correctamente.', 'ok');
         location.href = 'orders.html';

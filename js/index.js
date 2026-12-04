@@ -61,6 +61,16 @@ async function cargarProductos() {
     if (!r.ok) { mostrarMensaje(r.message, 'error'); return; }
 
     var productos = Array.isArray(r.data) ? r.data : ((r.data && (r.data.items || r.data.data)) || []);
+    // /filtrar devuelve ProductFilterDto (productId/productName/unitPrice)
+    productos = productos.map(function (p) {
+        if (p.id === undefined && p.productId !== undefined) {
+            return {
+                id: p.productId, name: p.productName, quantityPerUnit: p.quantityPerUnit,
+                price: p.unitPrice, inStock: (p.unitsInStock || 0) > 0, unitsInStock: p.unitsInStock
+            };
+        }
+        return p;
+    });
     cuadricula.replaceChildren();
     if (productos.length === 0) cuadricula.appendChild(crearElemento('p', 'vacio', 'No se encontraron productos.'));
     productos.forEach(function (p) { cuadricula.appendChild(crearTarjetaProducto(p)); });
