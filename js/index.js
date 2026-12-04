@@ -14,10 +14,20 @@ function agregarAlCarrito(producto, cantidad) {
         mostrarMensaje('La cantidad debe estar entre 1 y 100.', 'error');
         return;
     }
+    var existencias = producto.unitsInStock;   // 👈 ajusta el nombre si tu API lo llama distinto
     var carrito = leerCarrito();
     var linea = carrito.find(function (i) { return i.productId === producto.id; });
-    if (linea) { linea.quantity = Math.min(100, linea.quantity + cantidad); linea.price = producto.price; }
-    else carrito.push({ productId: producto.id, name: producto.name, price: producto.price, quantity: cantidad });
+    var enCarrito = linea ? linea.quantity : 0;
+
+    // 👇 nuevo: si se pasa del stock, mensaje y no se agrega
+    if (typeof existencias === 'number' && enCarrito + cantidad > existencias) {
+        var disponibles = Math.max(0, existencias - enCarrito);
+        mostrarMensaje("No hay esa cantidad de '" + producto.name + "'. Solo quedan " + disponibles + " disponible(s).", 'error');
+        return;
+    }
+
+    if (linea) { linea.quantity = Math.min(100, linea.quantity + cantidad); linea.price = producto.price; linea.stock = existencias; }
+    else carrito.push({ productId: producto.id, name: producto.name, price: producto.price, quantity: cantidad, stock: existencias });
     guardarCarrito(carrito);
     mostrarMensaje("'" + producto.name + "' agregado al carrito.", 'ok');
 }

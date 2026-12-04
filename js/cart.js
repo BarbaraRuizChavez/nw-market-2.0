@@ -25,9 +25,18 @@ function dibujarCarritoVacio() {
 function cambiarCantidad(idProducto, valor) {
     var cantidad = Math.min(100, Math.max(1, parseInt(valor, 10) || 1));
     var carrito = leerCarrito();
-    carrito.forEach(function (i) { if (i.productId === idProducto) i.quantity = cantidad; });
+    var aviso = '';
+    carrito.forEach(function (i) {
+        if (i.productId !== idProducto) return;
+        if (typeof i.stock === 'number' && cantidad > i.stock) {
+            aviso = "No hay esa cantidad de '" + i.name + "'. Solo hay " + i.stock + " disponible(s).";
+            cantidad = i.stock;
+        }
+        i.quantity = cantidad;
+    });
     guardarCarrito(carrito);
     dibujarCarrito();
+    if (aviso) mostrarMensaje(aviso, 'error');
 }
 
 function quitarDelCarrito(idProducto) {
